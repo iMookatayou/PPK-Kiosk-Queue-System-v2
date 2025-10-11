@@ -1,4 +1,3 @@
--- CreateTable
 CREATE TABLE `DataQueue` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `date` DATETIME(3) NOT NULL,
