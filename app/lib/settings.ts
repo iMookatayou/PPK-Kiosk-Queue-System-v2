@@ -19,7 +19,6 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json()
 
-    // ตรวจสอบว่า override ส่งมาถูกต้องไหม
     const override = body.override
     const hasOverrideToggle = typeof override?.enabled === 'boolean'
 
@@ -27,7 +26,6 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'ข้อมูลไม่ถูกต้อง: ต้องระบุ override.enabled' }, { status: 400 })
     }
 
-    // โหลด settings ปัจจุบัน
     const currentJson = await readFile(SETTINGS_PATH, 'utf-8')
     const currentSettings = JSON.parse(currentJson)
 
