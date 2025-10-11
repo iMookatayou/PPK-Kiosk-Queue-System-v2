@@ -1,4 +1,3 @@
-// layout.tsx ในโฟลเดอร์ /admin
 export const metadata = {
   title: 'Admin Page',
   description: 'หน้าจัดการระบบโดยแอดมิน',
