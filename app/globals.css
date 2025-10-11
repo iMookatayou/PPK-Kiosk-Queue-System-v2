@@ -1,4 +1,3 @@
-/* app/globals.css */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -16,14 +15,6 @@
   font-weight: 700;
   font-style: normal;
 }
-
-
-/* @font-face {
-  font-family: 'Orbitron';
-  src: url('/fonts/orbitron/Orbitron-SemiBold.ttf') format('truetype');
-  font-weight: 600;
-} */
-
 
 :root {
   --font-sarabun: 'Sarabun', 'Prompt', sans-serif;
@@ -46,7 +37,6 @@ body {
   color: #333;
 }
 
-/* พิมพ์เฉพาะ #print-area */
 @media print {
   @page {
     size: auto;
