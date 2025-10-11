@@ -24,13 +24,11 @@ interface Settings {
   }
 }
 
-// คืนค่า Date ที่เป็น 00:00 UTC ของวันนั้นในเขตเวลา Bangkok
 function getTodayMidnightUTC(): Date {
   const now = dayjs().tz(TIMEZONE)
   return new Date(Date.UTC(now.year(), now.month(), now.date()))
 }
 
-// คืนค่าเป็น 'YYYY-MM-DD'
 function getStrictToday(): string {
   return dayjs().tz(TIMEZONE).format('YYYY-MM-DD')
 }
@@ -111,7 +109,6 @@ export async function autoResetOnStartup(): Promise<boolean> {
       }
     }
   } catch {
-    // ไม่มีไฟล์ → วันใหม่หรือยังไม่เคยตั้งค่า -> รีได้เลย
     shouldReset = true
   }
 
