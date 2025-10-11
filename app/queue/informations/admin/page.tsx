@@ -13,7 +13,6 @@ export default function AdminPage() {
     if (isAdmin === 'true') {
       setAuthorized(true)
     } else {
-      // redirect if not logged in
       router.replace('/queue/informations/login')
     }
   }, [router])
