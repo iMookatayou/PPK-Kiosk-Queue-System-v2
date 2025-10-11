@@ -160,7 +160,6 @@ export default function AdminPage() {
       if (res.ok) {
         setOverrideStart('06:30')
         setOverrideEnd('16:20')
-        // รีเซ็ตค่า override ให้กลับไปใช้ค่า default
         await fetch('/api/settings', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
