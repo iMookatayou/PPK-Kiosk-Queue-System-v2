@@ -217,6 +217,7 @@ body {
   gap: 0.2rem;
   white-space: nowrap;
   line-height: 1.35;
+  font-weight: 700;
 }
 .checkGrid input[type='checkbox'] {
   transform: scale(0.8);
