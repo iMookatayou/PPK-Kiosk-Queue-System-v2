@@ -1,8 +1,3 @@
-// export default function Page() {
-//     return <h1>Hello, Next.js!</h1>
-//   }
-
-// app/page.tsx
 export default function Page() {
   return (
     <h1 className="bg-blue-200 text-blue-900 text-2xl p-4 rounded">
