@@ -1,57 +1,39 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
     "incremental": true,
-    "module": "esnext",
-    "moduleResolution": "node",
+
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "isolatedModules": true,
     "jsx": "preserve",
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
+    "verbatimModuleSyntax": true,
+
+    "plugins": [{ "name": "next" }],
+
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "app/*"
-      ],
-      "@types/*": [
-        "typess/*"
-      ]
+      "@/*": ["./*"]
     },
-    "types": [
-      "react",
-      "react-dom"
-    ]
+
+    "types": ["react", "react-dom"],
+
+    "ignoreDeprecations": "6.0"
   },
   "include": [
+    "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    "app",
-    "app/api/utils/mockuser.js",
-    "components", // เผื่อมี pages router
-    "next-env.d.ts",
-    "pages",
-    "public",
-    "typess",
-    ".next/types/**/*.ts"
+    "**/*.d.ts"
   ],
-  "exclude": [
-    "node_modules",
-    ".next",
-    "dist"
-  ]
-}
+  "exclude": ["node_modules", ".next", "dist"]
+} 

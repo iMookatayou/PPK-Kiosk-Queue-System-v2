@@ -32,7 +32,7 @@ const TIME_OPTIONS = [
 ]
 
 export default function QueueDashboard() {
-  const [mounted, setMounted] = useState(false)          // ✅ กัน SSR เด้ง
+  const [mounted, setMounted] = useState(false)          
   const [authorized, setAuthorized] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [data, setData] = useState<DisplayQueue[]>([])
