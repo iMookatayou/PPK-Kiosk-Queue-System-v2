@@ -2,6 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["dom", "dom.iterable", "esnext"],
+
     "module": "ESNext",
     "moduleResolution": "Bundler",
 
@@ -18,7 +19,9 @@
     "jsx": "preserve",
     "verbatimModuleSyntax": true,
 
-    "plugins": [{ "name": "next" }],
+    "plugins": [
+      { "name": "next" }
+    ],
 
     "baseUrl": ".",
     "paths": {
@@ -26,14 +29,19 @@
     },
 
     "types": ["react", "react-dom"],
-
     "ignoreDeprecations": "6.0"
   },
+
   "include": [
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
     "**/*.d.ts"
   ],
-  "exclude": ["node_modules", ".next", "dist"]
-} 
+
+  "exclude": [
+    "node_modules",
+    ".next",
+    "dist"
+  ]
+}
