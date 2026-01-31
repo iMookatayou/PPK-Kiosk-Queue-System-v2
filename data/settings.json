@@ -1,7 +1,7 @@
 {
   "override": {
-    "enabled": true,
+    "enabled": false,
     "openTime": "06:30",
-    "closeTime": "23:20"
+    "closeTime": "16:20"
   }
 }

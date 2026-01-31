@@ -1,0 +1,311 @@
+/* styles/Dashboard.module.css */
+
+/* ───────── Fonts ───────── */
+@font-face {
+  font-family: 'Sarabun';
+  src: url('/fonts/sarabun/Sarabun-Regular.woff2') format('woff2'),
+       url('/fonts/sarabun/Sarabun-Regular.woff') format('woff'),
+       url('/fonts/sarabun/Sarabun-Regular.ttf') format('truetype');
+  font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: 'Sarabun';
+  src: url('/fonts/sarabun/Sarabun-Bold.woff2') format('woff2'),
+       url('/fonts/sarabun/Sarabun-Bold.woff') format('woff'),
+       url('/fonts/sarabun/Sarabun-Bold.ttf') format('truetype');
+  font-weight: 700; font-display: swap;
+}
+
+/* ───────── Main Container ───────── */
+.dashboardContainer {
+  font-family: 'Sarabun', sans-serif;
+  
+  /* Transparent ตามที่ขอ */
+  background: transparent; 
+  box-shadow: none;
+  border: none;
+  
+  width: min(1600px, 95%);
+  margin: 30px auto;
+  color: var(--text);
+  padding: 0;
+}
+
+/* ───────── Header ───────── */
+.headerActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.dashboardTitle {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ───────── Buttons ───────── */
+.buttonGroup {
+  display: flex;
+  gap: 12px;
+}
+
+.buttonGroup button,
+.buttonGroup a,
+.actionButton {
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 12px;
+  border: 1px solid var(--blue);
+  background: #ffffff;
+  color: var(--blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: 'Sarabun', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.actionButton:hover,
+.buttonGroup button:hover,
+.buttonGroup a:hover {
+  background-color: var(--blue);
+  color: #fff;
+}
+
+/* ───────── Date Inputs & Select (Compact Version) ───────── */
+.dateRangeSection {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px; /* ลดช่องว่างระหว่างกล่องลงนิดหน่อยให้ดูแน่นขึ้น */
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.dateInputGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.dateInputGroup label {
+  font-size: 14px; /* ลดขนาด Label เล็กน้อยให้สมดุลกับกล่องเล็ก */
+  color: #64748b;
+  margin-bottom: 8px;
+  font-weight: 600;
+  padding-left: 4px;
+}
+
+/* 1. Style พื้นฐาน */
+.dateInputGroup input[type="date"],
+.select {
+  height: 52px;
+  padding: 0 12px; /* ลด Padding ด้านข้างให้ข้อความชิดขึ้น */
+  border-radius: 12px;
+  font-family: 'Sarabun', sans-serif;
+  font-size: 16px;
+  color: #334155;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  transition: all 0.2s ease-in-out;
+}
+
+/* 2. 🟢 กำหนดความกว้างแบบพอดีคำ (Compact) */
+.select {
+  width: 130px; /* ⬅️ ลดเหลือ 130px พอดีคำว่า "สัปดาห์" */
+  
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  
+  /* Custom Arrow */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center; /* ขยับลูกศรเข้ามาหน่อย */
+  background-size: 18px; /* ลดขนาดลูกศรลงนิดนึง */
+  padding-right: 30px;
+}
+
+.dateInputGroup input[type="date"] {
+  width: 170px; /* ⬅️ ลดเหลือ 170px พอดีวันที่ dd/mm/yyyy */
+}
+
+/* Effect Focus */
+.dateInputGroup input[type="date"]:focus,
+.select:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+/* ───────── Chart Section ───────── */
+.chartSection {
+  margin-bottom: 30px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 4px -2px rgba(0,0,0,0.05); 
+}
+
+/* ───────── Table Zone ───────── */
+.sectionTitle {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 30px;
+  margin-bottom: 16px;
+  
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap; 
+  gap: 10px;
+}
+
+.queueTable {
+  width: 100%;
+  border-collapse: separate; 
+  border-spacing: 0;
+  background: #ffffff; 
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  font-size: 16px;
+  table-layout: fixed;
+  box-shadow: 0 2px 4px -2px rgba(0,0,0,0.05);
+}
+
+.queueTable th,
+.queueTable td {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  text-align: center; 
+  font-family: 'Sarabun', sans-serif;
+  color: var(--text);
+}
+
+.queueTable th {
+  background-color: #f8fafc;
+  font-weight: 700;
+  color: #334155;
+  font-size: 16px;
+}
+
+.queueTable tr:last-child td {
+  border-bottom: none;
+}
+
+.queueTable tbody tr:hover {
+  background-color: #f1f5f9;
+}
+
+/* ───────── Pagination ───────── */
+.paginationControls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.paginationButton {
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.paginationButton:hover:not(:disabled) {
+  border-color: var(--blue);
+  color: var(--blue);
+  background-color: #f8fafc;
+}
+
+.paginationButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ───────── Responsive (Tablet/Kiosk/Mobile) ───────── */
+@media (max-width: 1024px) {
+  .dashboardContainer {
+    width: 98%;
+    padding: 0 10px;
+  }
+
+  .dateRangeSection {
+    gap: 15px;
+  }
+  
+  /* ในโหมดจอสัมผัส (Kiosk/Tablet) ให้ขยายปุ่มกลับมาใหญ่เพื่อให้กดง่าย */
+  .dateInputGroup {
+    flex: 1 1 150px; /* อนุญาตให้หดเล็กสุด 150px */
+  }
+  
+  /* Force ให้เต็มความกว้างในโหมดจอเล็ก */
+  .dateInputGroup input[type="date"],
+  .select {
+    width: 100%; 
+  }
+}
+
+@media (max-width: 768px) {
+  .headerActions {
+    flex-direction: column;
+    align-items: stretch; 
+  }
+  
+  .buttonGroup {
+    width: 100%;
+    flex-direction: column; 
+  }
+
+  .buttonGroup button, .actionButton {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .dateRangeSection {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .dateInputGroup input[type="date"], .select {
+    width: 100%;
+  }
+
+  .queueTable {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap; 
+  }
+  
+  .sectionTitle {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  
+  .sectionTitle > div:last-child {
+    text-align: left !important; 
+    margin-top: 5px;
+  }
+}

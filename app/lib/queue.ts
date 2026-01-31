@@ -11,8 +11,23 @@ dayjs.extend(utc)
 dayjs.extend(timezone)
 
 const TIMEZONE = 'Asia/Bangkok'
+const DEFAULT_OPEN = '06:30'
+const DEFAULT_CLOSE = '16:20'
 
-function getToday(): string {
+interface Settings {
+  override?: {
+    enabled: boolean
+    openTime: string
+    closeTime: string
+  }
+}
+
+type QueueFileData = {
+  lastQueue: number
+  date: string
+}
+
+function getStrictToday(): string {
   return dayjs().tz(TIMEZONE).format('YYYY-MM-DD')
 }
 
@@ -21,12 +36,12 @@ function getTodayMidnightUTC(): Date {
   return new Date(Date.UTC(now.year(), now.month(), now.date()))
 }
 
-function getQueueFilePath(): string {
+function getQueuePaths(date: string) {
   const dir = path.join(process.cwd(), 'data', 'queues')
-  return path.join(dir, `${getToday()}.json`)
+  return { dir, queueFile: path.join(dir, `${date}.json`) }
 }
 
-async function loadSettings() {
+async function loadSettings(): Promise<Settings> {
   try {
     const content = await fs.readFile(path.join(process.cwd(), 'data/settings.json'), 'utf-8')
     return JSON.parse(content)
@@ -35,111 +50,91 @@ async function loadSettings() {
   }
 }
 
-const validateTime = (time: string): string => {
+function validateTime(time: string | undefined, fallback: string): string {
+  if (!time) return fallback
   const [h, m] = time.split(':').map(Number)
-  if (h < 0 || h > 23 || m < 0 || m > 59) return '00:00'
-  return time
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return fallback
+  if (h < 0 || h > 23 || m < 0 || m > 59) return fallback
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+function hmToMinutes(hm: string): number {
+  const [h, m] = hm.split(':').map(Number)
+  return h * 60 + m
+}
+
+async function readQueueFile(queueFile: string): Promise<QueueFileData | null> {
+  try {
+    const content = await fs.readFile(queueFile, 'utf-8')
+    const data = JSON.parse(content)
+    return {
+      lastQueue: Number(data.lastQueue ?? 0) || 0,
+      date: String(data.date ?? '')
+    }
+  } catch {
+    return null
+  }
+}
+
+async function writeQueueFile(queueFile: string, data: QueueFileData) {
+  await fs.writeFile(queueFile, JSON.stringify(data, null, 2), 'utf-8')
 }
 
 export async function addQueue(): Promise<number> {
   const now = dayjs().tz(TIMEZONE)
   const nowHM = now.hour() * 60 + now.minute()
-  const today = getToday()
+
+  const today = getStrictToday()
   const todayMidnightUTC = getTodayMidnightUTC()
-  const file = getQueueFilePath()
+  const { dir, queueFile } = getQueuePaths(today)
 
-  await fs.mkdir(path.dirname(file), { recursive: true })
+  await fs.mkdir(dir, { recursive: true })
 
-  let currentQueue = 0
-  let savedDate = ''
-
-  try {
-    const content = await fs.readFile(file, 'utf-8')
-    const data = JSON.parse(content)
-    currentQueue = data.lastQueue || 0
-    savedDate = data.date || ''
-  } catch {
-    // ไม่มีไฟล์ ถือเป็นวันใหม่
-  }
-
+  // โหลด settings เวลาเปิด/ปิด
   const settings = await loadSettings()
   const overrideEnabled = settings.override?.enabled === true
-  const overrideStart = validateTime(settings.override?.openTime || '06:30')
-  const overrideEnd = validateTime(settings.override?.closeTime || '16:20')
 
-  const [startH, startM] = overrideStart.split(':').map(Number)
-  const [endH, endM] = overrideEnd.split(':').map(Number)
-  const openHM = startH * 60 + startM
-  const closeHM = endH * 60 + endM
+  const openStr = validateTime(overrideEnabled ? settings.override?.openTime : DEFAULT_OPEN, DEFAULT_OPEN)
+  const closeStr = validateTime(overrideEnabled ? settings.override?.closeTime : DEFAULT_CLOSE, DEFAULT_CLOSE)
 
-  const isOpen = overrideEnabled
-    ? nowHM >= openHM && nowHM < closeHM
-    : nowHM >= 390 && nowHM < 980 // 06:30–16:20 default
+  const openHM = hmToMinutes(openStr)
+  const closeHM = hmToMinutes(closeStr)
 
-  const isOutdated = savedDate !== today
-  const isOutOfTime = !isOpen && currentQueue > 0
-  const shouldReset = isOutdated || isOutOfTime
+  const isOpen = nowHM >= openHM && nowHM < closeHM
 
-  if (shouldReset) {
-    const resetData = { lastQueue: 0, date: today }
-    await fs.writeFile(file, JSON.stringify(resetData, null, 2), 'utf-8')
-
-    try {
-      await prisma.dataQueue.update({
-        where: { date: todayMidnightUTC },
-        data: {
-          lastQueue: 0,
-          previousQueue: currentQueue,
-          source: 'auto',
-          location: null,
-        },
-      })
-    } catch {
-      await prisma.dataQueue.create({
-        data: {
-          date: todayMidnightUTC,
-          lastQueue: 0,
-          previousQueue: currentQueue,
-          source: 'auto',
-          location: null,
-        },
-      })
-    }
-
-    console.log(`🔄 [RESET] คิวถูกรีเซ็ตเป็น 0 (เก่า ${currentQueue})`)
-    currentQueue = 0
+  if (!isOpen) {
+    throw new Error(`รับคิวได้เฉพาะเวลา ${openStr} – ${closeStr} หรือให้แอดมินเปิด Override`)
   }
 
-  if (isOpen) {
-    const nextQueue = currentQueue + 1
-    const newData = { lastQueue: nextQueue, date: today }
-    await fs.writeFile(file, JSON.stringify(newData, null, 2), 'utf-8')
+  // โหลดคิวปัจจุบัน (ถ้าไม่มีไฟล์ให้เริ่มที่ 0)
+  const existing = await readQueueFile(queueFile)
+  const currentQueue = existing?.date === today ? (existing.lastQueue ?? 0) : 0
 
-    try {
-      await prisma.dataQueue.update({
-        where: { date: todayMidnightUTC },
-        data: { lastQueue: nextQueue },
-      })
-    } catch {
-      await prisma.dataQueue.create({
-        data: {
-          date: todayMidnightUTC,
-          lastQueue: nextQueue,
-          previousQueue: 0,
-          source: 'manual',
-          location: null, 
-        },
-      })
+  const nextQueue = currentQueue + 1
+
+  // เขียนไฟล์
+  await writeQueueFile(queueFile, { lastQueue: nextQueue, date: today })
+
+  // อัปเดต DB
+  await prisma.dataQueue.upsert({
+    where: { date: todayMidnightUTC },
+    create: {
+      date: todayMidnightUTC,
+      lastQueue: nextQueue,
+      previousQueue: 0,
+      source: 'manual',
+      location: null
+    },
+    update: {
+      lastQueue: nextQueue,
+      source: 'manual',
+      location: null
     }
+  })
 
-    if (overrideEnabled) {
-      console.log(`[OVERRIDE] kiosk รับคิวได้เพราะ override admin เปิดไว้`)
-    }
-
-    return nextQueue
+  if (overrideEnabled) {
+    console.log(`[OVERRIDE] kiosk รับคิวได้เพราะ override admin เปิดไว้`)
   }
 
-  throw new Error(
-    `รับคิวได้เฉพาะเวลา ${overrideStart} – ${overrideEnd} หรือให้แอดมินเปิด Override`
-  )
+  return nextQueue
 }

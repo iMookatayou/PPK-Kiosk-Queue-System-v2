@@ -2,11 +2,18 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Clock, Printer, CheckCircle, Menu, X, Shield, Hourglass } from 'lucide-react'
+import { Clock, Printer, CheckCircle, Menu, X, Shield, Hourglass, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
-import styles from './QueuePage.module.css'
+import styles from '@/styles/QueuePage.module.css'
 import { addQueue } from '@/lib/queue'
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
+import timezone from 'dayjs/plugin/timezone'
 
+dayjs.extend(utc)
+dayjs.extend(timezone)
+
+const TZ = 'Asia/Bangkok'
 declare global {
   interface Window {
     callback?: (data: any) => void
@@ -15,9 +22,9 @@ declare global {
 
 const getServerTime = async (): Promise<Date | null> => {
   try {
-    const res = await fetch('/api/time')
+    const res = await fetch('/api/time', { cache: 'no-store' })
     const data = await res.json()
-    return new Date(data.formatted)
+    return new Date(data.serverNowMs)
   } catch (err) {
     console.error('⚠️ ใช้เวลา server ไม่ได้:', err)
     return null
@@ -26,7 +33,7 @@ const getServerTime = async (): Promise<Date | null> => {
 
 const fetchLastQueue = async (): Promise<number> => {
   try {
-    const res = await fetch('/api/queue/last-queue')
+    const res = await fetch('/api/queue/last-queue', { cache: 'no-store' })
     const data = await res.json()
     return data.lastQueue ?? 0
   } catch (err) {
@@ -180,44 +187,50 @@ export default function QueuePage() {
   }
 
   const checkOverrideSetting = async () => {
-  try {
-    const res = await fetch('/api/settings')
-    if (!res.ok) throw new Error('โหลด settings ไม่สำเร็จ')
+    try {
+      const res = await fetch('/api/settings', { cache: 'no-store' })
+      if (!res.ok) throw new Error('โหลด settings ไม่สำเร็จ')
 
-    const data = await res.json()
-    const override = data.override ?? {}
+      const data = await res.json()
+      const override = data.override ?? {}
 
-    const serverDate = await getServerTime()
-    if (!serverDate) {
+      const serverDate = await getServerTime()
+      if (!serverDate) {
+        setCanShowQueueButton(false)
+        return
+      }
+
+      const openStr = override.enabled ? override.openTime : '06:30'
+      const closeStr = override.enabled ? override.closeTime : '16:20'
+
+      const [openH, openM] = openStr.split(':').map(Number)
+      const [closeH, closeM] = closeStr.split(':').map(Number)
+
+      const bkkNow = dayjs(serverDate.getTime()).tz(TZ)
+      const open = bkkNow.hour(openH).minute(openM).second(0).millisecond(0)
+      const close = bkkNow.hour(closeH).minute(closeM).second(0).millisecond(0)
+
+      console.log('[OVERRIDE CHECK]', {
+        now: bkkNow.format('YYYY-MM-DD HH:mm:ss'),
+        open: open.format('HH:mm'),
+        close: close.format('HH:mm'),
+        enabled: override.enabled === true,
+      })
+
+      const isOpen =
+        (bkkNow.isAfter(open) || bkkNow.isSame(open)) &&
+        bkkNow.isBefore(close)
+
+      console.log('[OVERRIDE RESULT]', { isOpen })
+
+      setCanShowQueueButton(isOpen)
+      setOpenTimeStr(openStr)
+      setCloseTimeStr(closeStr)
+    } catch (err) {
+      console.warn('⚠️ ตรวจสอบเวลาเปิดรับคิวล้มเหลว', err)
       setCanShowQueueButton(false)
-      return
     }
-
-    // fallback ไปใช้เวลา default ถ้า override ปิด
-    const openTimeStr = override.enabled ? override.openTime : '06:30'
-    const closeTimeStr = override.enabled ? override.closeTime : '16:20'
-
-    const [openH, openM] = openTimeStr.split(':').map(Number)
-    const [closeH, closeM] = closeTimeStr.split(':').map(Number)
-
-    const openTime = new Date(serverDate)
-    openTime.setHours(openH, openM, 0, 0)
-
-    const closeTime = new Date(serverDate)
-    closeTime.setHours(closeH, closeM, 0, 0)
-
-    const nowTime = serverDate.getTime()
-    const isOpen = nowTime >= openTime.getTime() && nowTime < closeTime.getTime()
-
-    setCanShowQueueButton(isOpen)
-    setOpenTimeStr(openTimeStr)
-    setCloseTimeStr(closeTimeStr)
-
-  } catch (err) {
-    console.warn('⚠️ ตรวจสอบเวลาเปิดรับคิวล้มเหลว', err)
-    setCanShowQueueButton(false)
   }
-}
 
   useEffect(() => {
     setClientReady(true)
@@ -235,7 +248,7 @@ export default function QueuePage() {
       if (!serverTime) return
 
       try {
-        const res = await fetch('/api/settings')
+        const res = await fetch('/api/settings', { cache: 'no-store' })
         const data = await res.json()
         const override = data.override ?? {}
 
@@ -245,14 +258,16 @@ export default function QueuePage() {
         const [openH, openM] = openTimeStr.split(':').map(Number)
         const [closeH, closeM] = closeTimeStr.split(':').map(Number)
 
-        const nowHM = serverTime.getHours() * 60 + serverTime.getMinutes()
+        const bkkNow = dayjs(serverTime.getTime()).tz(TZ)
+        const nowHM = bkkNow.hour() * 60 + bkkNow.minute()
+
         const openHM = openH * 60 + openM
         const closeHM = closeH * 60 + closeM
 
         const isResetTime = nowHM < openHM || nowHM >= closeHM
 
         // ตรวจสอบการรีเซ็ตว่าได้ทำการรีเซ็ตแล้วในช่วงเวลานี้หรือไม่
-        if (isResetTime && (lastResetAt === null || Date.now() - lastResetAt >= 300000)) {  // 300000 ms = 5 minutes
+        if (isResetTime && (lastResetAt === null || serverTime.getTime() - lastResetAt >= 300000)) {
           const res = await fetch('/api/queue/reset')
           const result = await res.json()
           if (result?.success) {
@@ -533,12 +548,10 @@ const handlePrint = (queueNumber: number) => {
   return (
     <div className="pageBackground">
       <div className={styles.header}>
-        {/* Overlay ปิดหน้าจอ */}
         {clientReady && !canShowQueueButton && (
           <div className={styles.fullScreenBlocker}></div>
         )}
 
-        {/* Hidden Iframe */}
         <iframe
           ref={iframeRef}
           style={{ display: 'none' }}
@@ -555,7 +568,6 @@ const handlePrint = (queueNumber: number) => {
           </div>
         </div>
 
-        {/* พื้นที่ popup เว้นไว้ตลอด */}
         <div className={styles.popupSpace}>
           {typeof cardMessage === 'string' && cardMessage.trim() ? (
             <motion.div
@@ -601,14 +613,11 @@ const handlePrint = (queueNumber: number) => {
           )}
         </div>
 
-        {/* เวลา + กล่องคิว */}
         <div className={styles.clockAndCardWrapper}>
-          {/* เวลา */}
           <div className={styles.clock}>
             {now}
           </div>
 
-          {/* กล่องคิว */}
           <div className={styles.card}>
             <div className={styles.queueLabel}>หมายเลขรับบริการล่าสุด</div>
             <div className={styles.queueSlotWrapper}>
@@ -619,7 +628,6 @@ const handlePrint = (queueNumber: number) => {
               </AnimatePresence>
             </div>
 
-            {/* Footer ปุ่ม/ข้อความ */}
             <div className={styles.cardFooter}>
               {!canShowQueueButton ? (
                 <div className={`${styles.waitingMessage} ${styles.waitingMessageClosed}`}>
@@ -660,27 +668,62 @@ const handlePrint = (queueNumber: number) => {
           </div>
         </div>
 
-        {/* ปุ่มเมนู */}
-        <div className={styles.hamburgerWrapper}>
-          <button
-            className={styles.hamburgerButton}
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
-
-        {/* เมนู admin */}
-        {menuOpen && (
-          <div className={styles.sidebarMenu}>
-            <button onClick={handleAdminClick} className={styles.menuItem}>
-              <Shield size={24} style={{ marginRight: 8 }} /> Kiosk System
+        {/* --- เริ่มส่วนที่แก้ไข --- */}
+        <div className={styles.relativeContainer}>
+          <div className={styles.hamburgerWrapper}>
+            <button
+              className={styles.hamburgerButton}
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              {menuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
-            {resetMessage && (
-              <div className={styles.resetInfo}>{resetMessage}</div>
-            )}
           </div>
-        )}
+
+          {menuOpen && (
+            <>
+              {/* 1. Overlay ฉากหลังมืด (กดแล้วปิดได้) */}
+              <div 
+                className={styles.overlay} 
+                onClick={() => setMenuOpen(false)}
+              />
+
+              {/* 2. Drawer Menu ลิ้นชักเมนู */}
+              <div className={styles.drawer}>
+                {/* Header */}
+                <div className={styles.drawerHeader}>
+                  <span className={styles.drawerTitle}>Menu</span>
+                  <button 
+                    onClick={() => setMenuOpen(false)} 
+                    className={styles.closeButton}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <div className={styles.divider} />
+
+                {/* Menu Items */}
+                <div className={styles.menuList}>
+                  <button onClick={handleAdminClick} className={styles.menuItem}>
+                    <div className={styles.menuIconBox}>
+                      <Shield size={20} />
+                    </div>
+                    <div className={styles.menuText}>
+                      <span className={styles.mainText}>Kiosk System</span>
+                      <span className={styles.subText}>เข้าสู่ระบบผู้ดูแล</span>
+                    </div>
+                    <ChevronRight size={18} className={styles.arrowIcon} />
+                  </button>
+                </div>
+
+                {/* Footer */}
+                <div className={styles.drawerFooter}>
+                  Kiosk System v1.0.0
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -1,9 +1,10 @@
 // app/api/settings/route.ts
-
 import { NextResponse } from 'next/server'
 import fs from 'fs/promises'
 import path from 'path'
 import { autoResetOnStartup } from '@/lib/queue-server-admin'
+
+export const dynamic = 'force-dynamic'
 
 const settingsFile = path.join(process.cwd(), 'data', 'settings.json')
 
@@ -17,58 +18,78 @@ interface Settings {
   override: OverrideSetting
 }
 
-// โหลด settings
-async function readSettings(): Promise<Settings> {
-  try {
-    const raw = await fs.readFile(settingsFile, 'utf-8')
-    return JSON.parse(raw)
-  } catch {
-    return {
-      override: {
-        enabled: false,
-        openTime: '06:30',
-        closeTime: '16:20'
-      }
-    }
+const DEFAULT_SETTINGS: Settings = {
+  override: {
+    enabled: false,
+    openTime: '06:30',
+    closeTime: '16:20'
   }
 }
 
-// อ่าน settings
-export async function GET() {
-  const settings = await readSettings()
-  return NextResponse.json(settings)
+function isValidTimeStr(v: unknown): v is string {
+  return typeof v === 'string' && /^\d{2}:\d{2}$/.test(v)
 }
 
-// เขียนใหม่ทั้งหมด (ใช้เมื่อยังไม่มี)
-export async function POST(req: Request) {
+function hmToMinutes(hm: string): number {
+  const [h, m] = hm.split(':').map(Number)
+  return h * 60 + m
+}
+
+// โหลด settings (มี fallback เสมอ)
+async function readSettings(): Promise<Settings> {
   try {
-    const data = await req.json()
+    const raw = await fs.readFile(settingsFile, 'utf-8')
+    const parsed = JSON.parse(raw)
 
-    if (
-      typeof data.override?.enabled !== 'boolean' ||
-      typeof data.override?.openTime !== 'string' ||
-      typeof data.override?.closeTime !== 'string'
-    ) {
-      return NextResponse.json({ error: 'ข้อมูลไม่ถูกต้อง' }, { status: 400 })
+    // normalize กันค่าหาย
+    return {
+      override: {
+        enabled: typeof parsed?.override?.enabled === 'boolean' ? parsed.override.enabled : false,
+        openTime: isValidTimeStr(parsed?.override?.openTime) ? parsed.override.openTime : '06:30',
+        closeTime: isValidTimeStr(parsed?.override?.closeTime) ? parsed.override.closeTime : '16:20',
+      }
     }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
 
-    // ตรวจสอบเวลาไม่ให้ซ้ำซ้อน
-    const [openH, openM] = data.override.openTime.split(':').map(Number)
-    const [closeH, closeM] = data.override.closeTime.split(':').map(Number)
-    if (openH * 60 + openM >= closeH * 60 + closeM) {
-      return NextResponse.json({ error: 'เวลาเริ่มต้องน้อยกว่าหมายเวลาเลิก' }, { status: 400 })
-    }
+function validatePayload(data: any): { ok: true; settings: Settings } | { ok: false; error: string } {
+  if (typeof data?.override?.enabled !== 'boolean') return { ok: false, error: 'ข้อมูล enabled ไม่ถูกต้อง' }
+  if (!isValidTimeStr(data?.override?.openTime)) return { ok: false, error: 'รูปแบบเวลา openTime ไม่ถูกต้อง (ต้องเป็น HH:mm)' }
+  if (!isValidTimeStr(data?.override?.closeTime)) return { ok: false, error: 'รูปแบบเวลา closeTime ไม่ถูกต้อง (ต้องเป็น HH:mm)' }
 
-    const newSettings: Settings = {
+  const open = hmToMinutes(data.override.openTime)
+  const close = hmToMinutes(data.override.closeTime)
+  if (open >= close) return { ok: false, error: 'เวลาเริ่มต้องน้อยกว่าเวลาเลิก' }
+
+  return {
+    ok: true,
+    settings: {
       override: {
         enabled: data.override.enabled,
         openTime: data.override.openTime,
         closeTime: data.override.closeTime
       }
     }
+  }
+}
+
+// GET: อ่าน settings
+export async function GET() {
+  const settings = await readSettings()
+  return NextResponse.json(settings)
+}
+
+// POST: เขียนใหม่ทั้งหมด
+export async function POST(req: Request) {
+  try {
+    const data = await req.json()
+    const validated = validatePayload(data)
+    if (!validated.ok) return NextResponse.json({ error: validated.error }, { status: 400 })
 
     await fs.mkdir(path.dirname(settingsFile), { recursive: true })
-    await fs.writeFile(settingsFile, JSON.stringify(newSettings, null, 2), 'utf-8')
+    await fs.writeFile(settingsFile, JSON.stringify(validated.settings, null, 2), 'utf-8')
 
     return NextResponse.json({ success: true })
   } catch (err) {
@@ -77,44 +98,23 @@ export async function POST(req: Request) {
   }
 }
 
-// อัปเดต override + รีคิวถ้าเพิ่งเปิด
+// PATCH: อัปเดต override
 export async function PATCH(req: Request) {
   try {
     const data = await req.json()
+    const validated = validatePayload(data)
+    if (!validated.ok) return NextResponse.json({ error: validated.error }, { status: 400 })
 
-    if (
-      typeof data.override?.enabled !== 'boolean' ||
-      typeof data.override?.openTime !== 'string' ||
-      typeof data.override?.closeTime !== 'string'
-    ) {
-      return NextResponse.json({ error: 'ข้อมูลไม่ถูกต้อง' }, { status: 400 })
-    }
+    const previous = await readSettings()
 
-    // ตรวจสอบเวลาไม่ให้ซ้ำซ้อน
-    const [openH, openM] = data.override.openTime.split(':').map(Number)
-    const [closeH, closeM] = data.override.closeTime.split(':').map(Number)
-    if (openH * 60 + openM >= closeH * 60 + closeM) {
-      return NextResponse.json({ error: 'เวลาเริ่มต้องน้อยกว่าหมายเวลาเลิก' }, { status: 400 })
-    }
+    await fs.mkdir(path.dirname(settingsFile), { recursive: true })
+    await fs.writeFile(settingsFile, JSON.stringify(validated.settings, null, 2), 'utf-8')
 
-    const previousRaw = await fs.readFile(settingsFile, 'utf-8')
-    const previous = JSON.parse(previousRaw)
-
-    const newSettings: Settings = {
-      override: {
-        enabled: data.override.enabled,
-        openTime: data.override.openTime,
-        closeTime: data.override.closeTime
-      }
-    }
-
-    await fs.writeFile(settingsFile, JSON.stringify(newSettings, null, 2), 'utf-8')
-
-    // รีคิวทันที ถ้าเพิ่งเปิด override
-    if (!previous.override?.enabled && data.override.enabled) {
-      console.log('[ADMIN OVERRIDE] กำลังรีคิว...')
+    // ถ้าเพิ่งเปิด override → “เช็คแล้วรีเซ็ตเมื่อควรรีเซ็ต”
+    if (!previous.override.enabled && validated.settings.override.enabled) {
+      console.log('[ADMIN OVERRIDE] enabled=true -> check reset condition...')
       await autoResetOnStartup()
-    }   
+    }
 
     return NextResponse.json({ success: true })
   } catch (err) {

@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
 @font-face {
   font-family: 'Sarabun';
   src: url('/fonts/sarabun/Sarabun-Regular.woff2') format('woff2');
@@ -18,13 +25,24 @@
 
 :root {
   --font-sarabun: 'Sarabun', 'Prompt', sans-serif;
+  --blue: #0b5ed7;
+  --text: #0b1220;
+  --muted: #5b6472;
+  --line: #d9e2f2;
+  --bg: #f3f6fb;
+  --card: #ffffff;
+
+  --radius-card: 14px;
+  --radius-btn: 10px;   
+  --h-btn: 46px;
+  --h-chip: 40px;
 }
 
 :global(body) {
   font-family: var(--font-sarabun);
 }
 
-* {
+*{
   box-sizing: border-box;
   margin: 0;
   padding: 0;

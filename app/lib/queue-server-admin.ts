@@ -5,12 +5,10 @@ import path from 'path'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import timezone from 'dayjs/plugin/timezone'
-import isBetween from 'dayjs/plugin/isBetween'
 import { prisma } from '@/lib/prisma'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
-dayjs.extend(isBetween)
 
 const TIMEZONE = 'Asia/Bangkok'
 const DEFAULT_OPEN = '06:30'
@@ -24,21 +22,27 @@ interface Settings {
   }
 }
 
-function getTodayMidnightUTC(): Date {
-  const now = dayjs().tz(TIMEZONE)
-  return new Date(Date.UTC(now.year(), now.month(), now.date()))
+type QueueFileData = {
+  lastQueue: number
+  date: string
+  previous?: {
+    queue: number
+    label?: string
+  }
 }
 
 function getStrictToday(): string {
   return dayjs().tz(TIMEZONE).format('YYYY-MM-DD')
 }
 
+function getTodayMidnightUTC(): Date {
+  const now = dayjs().tz(TIMEZONE)
+  return new Date(Date.UTC(now.year(), now.month(), now.date()))
+}
+
 function getQueuePaths(date: string) {
   const dir = path.join(process.cwd(), 'data', 'queues')
-  return {
-    dir,
-    queueFile: path.join(dir, `${date}.json`)
-  }
+  return { dir, queueFile: path.join(dir, `${date}.json`) }
 }
 
 async function loadSettings(): Promise<Settings> {
@@ -50,22 +54,50 @@ async function loadSettings(): Promise<Settings> {
   }
 }
 
-export async function getLastQueue(): Promise<number> {
-  const today = getStrictToday()
-  const { queueFile } = getQueuePaths(today)
+function validateTime(time: string | undefined, fallback: string): string {
+  if (!time) return fallback
+  const [h, m] = time.split(':').map(Number)
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return fallback
+  if (h < 0 || h > 23 || m < 0 || m > 59) return fallback
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
 
+function hmToMinutes(hm: string): number {
+  const [h, m] = hm.split(':').map(Number)
+  return h * 60 + m
+}
+
+async function readQueueFile(queueFile: string): Promise<QueueFileData | null> {
   try {
     const content = await fs.readFile(queueFile, 'utf-8')
     const data = JSON.parse(content)
-    return data.lastQueue ?? 0
+    // normalize
+    return {
+      lastQueue: Number(data.lastQueue ?? 0) || 0,
+      date: String(data.date ?? ''),
+      previous: data.previous
+    }
   } catch {
-    return 0
+    return null
   }
 }
 
-export async function autoResetOnStartup(): Promise<boolean> {
+async function writeQueueFile(queueFile: string, data: QueueFileData) {
+  await fs.writeFile(queueFile, JSON.stringify(data, null, 2), 'utf-8')
+}
+
+export async function getLastQueue(): Promise<number> {
+  const today = getStrictToday()
+  const { queueFile } = getQueuePaths(today)
+  const data = await readQueueFile(queueFile)
+  return data?.lastQueue ?? 0
+}
+
+//รีเซ็ตคิวเมื่อ "อยู่นอกเวลาทำการ" และ "มีคิวค้าง (>0)" หรือเมื่อไฟล์ยังไม่มี/วันใหม่ คืนค่า true เมื่อมีการรีเซ็ตจริง
+export async function autoResetIfOutOfServiceTime(): Promise<boolean> {
   const now = dayjs().tz(TIMEZONE)
   const nowHM = now.hour() * 60 + now.minute()
+
   const today = getStrictToday()
   const todayMidnightUTC = getTodayMidnightUTC()
   const { dir, queueFile } = getQueuePaths(today)
@@ -75,96 +107,109 @@ export async function autoResetOnStartup(): Promise<boolean> {
   const settings = await loadSettings()
   const override = settings.override
 
-  const openTime = override?.enabled ? override.openTime : DEFAULT_OPEN
-  const closeTime = override?.enabled ? override.closeTime : DEFAULT_CLOSE
+  const openTime = validateTime(override?.enabled ? override.openTime : DEFAULT_OPEN, DEFAULT_OPEN)
+  const closeTime = validateTime(override?.enabled ? override.closeTime : DEFAULT_CLOSE, DEFAULT_CLOSE)
 
-  const [openH, openM] = openTime.split(':').map(Number)
-  const [closeH, closeM] = closeTime.split(':').map(Number)
-  const openHM = openH * 60 + openM
-  const closeHM = closeH * 60 + closeM
+  const openHM = hmToMinutes(openTime)
+  const closeHM = hmToMinutes(closeTime)
 
-  let shouldReset = false
-  let previousQueue = 0
+  // อ่านไฟล์คิวของ "วันนี้"
+  const existing = await readQueueFile(queueFile)
 
-  try {
-    const content = await fs.readFile(queueFile, 'utf-8')
-    const data = JSON.parse(content)
-    previousQueue = data.lastQueue ?? 0
+  // ถ้าไฟล์ยังไม่มี → ถือว่าเริ่มวันใหม่ ให้สร้างไฟล์คิว = 0 (ถือว่า reset)
+  if (!existing) {
+    const resetData: QueueFileData = { lastQueue: 0, date: today }
+    await writeQueueFile(queueFile, resetData)
 
-    const alreadyReset = data.date === today && data.lastQueue === 0
-    if (alreadyReset) {
-      console.log(`⚠️ [AUTO RESET] ข้ามเพราะรีไปแล้ว queue=0`)
-      return false
-    }
-
-    if (override?.enabled) {
-      if (nowHM < openHM || nowHM >= closeHM || previousQueue === 0) {
-        shouldReset = true
-      } else {
-        console.log(`[SKIP RESET] คิวยังอยู่ (${previousQueue}) และอยู่ในช่วงเวลาเปิดให้บริการ`)
-      }
-    } else {
-      if (nowHM < 390 || nowHM >= closeHM) {
-        shouldReset = true
-      }
-    }
-  } catch {
-    shouldReset = true
-  }
-
-  if (shouldReset) {
-    const resetData = {
-      lastQueue: 0,
-      date: today,
-      previous: {
-        queue: previousQueue,
-        label: `หมายเลขคิวก่อนรีเซ็ตคือ ${previousQueue}`
-      }
-    }
-
-    await fs.writeFile(queueFile, JSON.stringify(resetData, null, 2), 'utf-8')
     await prisma.dataQueue.upsert({
       where: { date: todayMidnightUTC },
       create: {
         date: todayMidnightUTC,
         lastQueue: 0,
-        previousQueue,
+        previousQueue: 0,
         source: 'auto',
         location: null
       },
       update: {
         lastQueue: 0,
-        previousQueue,
+        previousQueue: 0,
         source: 'auto',
         location: null
       }
     })
 
-    console.log(`✅ [AUTO RESET] คิวถูกรีแล้ว: ${now.format('HH:mm')} queue=0 (เก่า=${previousQueue})`)
+    console.log(`✅ [AUTO RESET] สร้างไฟล์คิววันใหม่ queue=0 @ ${now.format('HH:mm')}`)
     return true
   }
 
-  return false
+  const previousQueue = existing.lastQueue ?? 0
+  const fileDate = existing.date
+
+  // วันเปลี่ยน (ไฟล์วันนี้แต่ date ในไฟล์ไม่ตรง) → reset
+  const isOutdated = fileDate !== today
+
+  // อยู่นอกเวลาทำการ
+  const outOfService = nowHM < openHM || nowHM >= closeHM
+
+  // จะ reset เมื่อ: วันเปลี่ยน หรือ (นอกเวลาและมีคิวค้าง)
+  const shouldReset = isOutdated || (outOfService && previousQueue > 0)
+
+  // ถ้าคิว = 0 อยู่แล้ว และ date ถูกแล้ว → ไม่ต้อง reset
+  if (!shouldReset) {
+    console.log(`[SKIP RESET] queue=${previousQueue} อยู่ในช่วงเวลาเปิด หรือไม่มีคิวค้าง`)
+    return false
+  }
+
+  const resetData: QueueFileData = {
+    lastQueue: 0,
+    date: today,
+    previous: {
+      queue: previousQueue,
+      label: `หมายเลขคิวก่อนรีเซ็ตคือ ${previousQueue}`
+    }
+  }
+
+  await writeQueueFile(queueFile, resetData)
+
+  await prisma.dataQueue.upsert({
+    where: { date: todayMidnightUTC },
+    create: {
+      date: todayMidnightUTC,
+      lastQueue: 0,
+      previousQueue,
+      source: 'auto',
+      location: null
+    },
+    update: {
+      lastQueue: 0,
+      previousQueue,
+      source: 'auto',
+      location: null
+    }
+  })
+
+  console.log(`✅ [AUTO RESET] รีเซ็ตคิวเป็น 0 @ ${now.format('HH:mm')} (เก่า=${previousQueue})`)
+  return true
 }
 
 export async function updateQueueFromAdmin(newQueue: number): Promise<void> {
   const now = dayjs().tz(TIMEZONE)
   const today = getStrictToday()
   const todayMidnightUTC = getTodayMidnightUTC()
-  const { queueFile } = getQueuePaths(today)
+  const { dir, queueFile } = getQueuePaths(today)
 
   if (typeof newQueue !== 'number' || isNaN(newQueue) || newQueue < 0) {
     throw new Error('หมายเลขคิวไม่ถูกต้อง')
   }
 
-  await fs.mkdir(path.dirname(queueFile), { recursive: true })
+  await fs.mkdir(dir, { recursive: true })
 
-  const data = {
+  const data: QueueFileData = {
     lastQueue: newQueue,
     date: today
   }
 
-  await fs.writeFile(queueFile, JSON.stringify(data, null, 2), 'utf-8')
+  await writeQueueFile(queueFile, data)
   console.log(`[ADMIN] อัปเดตคิวล่าสุดเป็น ${newQueue} @ ${now.format('HH:mm')} (${queueFile})`)
 
   await prisma.dataQueue.upsert({
@@ -185,3 +230,5 @@ export async function updateQueueFromAdmin(newQueue: number): Promise<void> {
 
   console.log(`[DB] ✅ บันทึกคิวล่าสุด ${newQueue} ลง MySQL สำเร็จ`)
 }
+
+export const autoResetOnStartup = autoResetIfOutOfServiceTime

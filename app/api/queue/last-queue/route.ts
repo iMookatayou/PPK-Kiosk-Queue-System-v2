@@ -1,6 +1,8 @@
-// app/api/queue/latest/route.ts
+// app/api/queue/last-queue/route.ts
 import { NextResponse } from 'next/server'
 import { getLastQueue } from '@/lib/queue-server-admin'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
@@ -8,15 +10,15 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       lastQueue,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
   } catch (err) {
-    console.error('[GET_LATEST_QUEUE_ERROR]', err)
+    console.error('[GET_LAST_QUEUE_ERROR]', err)
     return NextResponse.json(
       {
         ok: false,
         error: 'ไม่สามารถดึงคิวล่าสุดได้',
-        details: err instanceof Error ? err.message : String(err)
+        details: err instanceof Error ? err.message : String(err),
       },
       { status: 500 }
     )

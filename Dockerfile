@@ -1,4 +1,3 @@
-# ---------- Stage 1: Build ----------
 FROM node:22-slim AS builder
 WORKDIR /app
 
@@ -16,11 +15,12 @@ RUN npm ci
 COPY prisma ./prisma
 COPY . .
 
-# สร้าง Prisma Client + Build Next.js
+# สร้าง Prisma Client
 RUN npx prisma generate
+
+# Build Next.js
 RUN npm run build
 
-# ---------- Stage 2: Runtime ----------
 FROM node:22-slim
 WORKDIR /app
 

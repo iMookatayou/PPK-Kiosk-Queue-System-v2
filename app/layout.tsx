@@ -1,4 +1,5 @@
 import './globals.css'
+import { ToastProvider } from '@/component/Toast/ToastProvider' //
 
 export const metadata = {
   title: 'ตู้กดหมายเลขรับบริการ',
@@ -12,7 +13,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="th">
-      <body>{children}</body>
+      <body>
+        <ToastProvider>
+          {children}
+        </ToastProvider>
+      </body>
     </html>
   )
 }

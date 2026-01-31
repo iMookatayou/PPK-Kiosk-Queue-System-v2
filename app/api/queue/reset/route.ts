@@ -1,20 +1,24 @@
-import { autoResetOnStartup } from '@/lib/queue-server-admin'
+// app/api/queue/reset/route.ts
 import { NextResponse } from 'next/server'
+import { autoResetIfOutOfServiceTime } from '@/lib/queue-server-admin'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    const result = await autoResetOnStartup()
+    const didReset = await autoResetIfOutOfServiceTime()
 
-    if (result) {
+    if (didReset) {
       return NextResponse.json({
         success: true,
-      })
-    } else {
-      return NextResponse.json({
-        success: false,
-        msg: '⚠️ คิวปัจจุบันยังไม่หมดเวลา ไม่ต้องรีเซ็ต'
+        msg: '✅ รีเซ็ตคิวเรียบร้อย',
       })
     }
+
+    return NextResponse.json({
+      success: false,
+      msg: '⚠️ ยังไม่ถึงเวลารีเซ็ต หรือไม่มีคิวค้าง',
+    })
   } catch (err) {
     console.error('[RESET_API_ERROR]', err)
     return NextResponse.json(
