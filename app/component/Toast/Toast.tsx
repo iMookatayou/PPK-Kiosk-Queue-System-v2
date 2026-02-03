@@ -31,7 +31,6 @@ export default function Toast({ type, title, message }: ToastProps) {
             {message && <div className={styles.message}>{message}</div>}
           </div>
         </div>
-        {/* แถบ Progress Bar ด้านล่างแบบในรูป */}
         <div className={styles.progressBar}></div>
       </div>
     </div>

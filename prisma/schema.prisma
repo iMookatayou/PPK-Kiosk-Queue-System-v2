@@ -7,7 +7,7 @@ generator client {
 
 datasource db {
   provider = "mysql"
-  url      = env("DATABASE_URL")
+  url      = env("KIOSK_QUEUE_DATABASE_URL")
 }
 
 model DataQueue {
@@ -20,5 +20,5 @@ model DataQueue {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([date, location]) // 👈 ถ้าคุณยังมีบรรทัดนี้อยู่
+  @@unique([date, location]) 
 }

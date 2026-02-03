@@ -542,7 +542,7 @@ const handlePrint = (queueNumber: number) => {
   }
 
   const handleAdminClick = () => {
-    router.push('/queue/informations/login')
+    router.push('/login')
   }
 
   return (
@@ -668,61 +668,57 @@ const handlePrint = (queueNumber: number) => {
           </div>
         </div>
 
-        {/* --- เริ่มส่วนที่แก้ไข --- */}
-        <div className={styles.relativeContainer}>
-          <div className={styles.hamburgerWrapper}>
-            <button
-              className={styles.hamburgerButton}
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              {menuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
-
-          {menuOpen && (
-            <>
-              {/* 1. Overlay ฉากหลังมืด (กดแล้วปิดได้) */}
-              <div 
-                className={styles.overlay} 
+        <div className={styles.hamburgerWrapper}>
+          <button
+            className={styles.hamburgerButton}
+            onClick={() => setMenuOpen(true)}
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div
+            className={`${styles.overlay} ${menuOpen ? styles.overlayOpen : ''}`}
+            onClick={() => setMenuOpen(false)}
+          />
+          <div className={`${styles.drawer} ${menuOpen ? styles.drawerOpen : ''}`}>
+            <div className={styles.drawerHeader}>
+              <span className={styles.drawerTitle}>Menu</span>
+              <button
                 onClick={() => setMenuOpen(false)}
-              />
+                className={styles.closeButton}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            
+            <div className={styles.divider} />
 
-              {/* 2. Drawer Menu ลิ้นชักเมนู */}
-              <div className={styles.drawer}>
-                {/* Header */}
-                <div className={styles.drawerHeader}>
-                  <span className={styles.drawerTitle}>Menu</span>
-                  <button 
-                    onClick={() => setMenuOpen(false)} 
-                    className={styles.closeButton}
-                  >
-                    <X size={20} />
-                  </button>
+            <div className={styles.menuList}>
+              <button onClick={handleAdminClick} className={styles.menuItem}>
+                <div className={styles.menuIconBox}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
                 </div>
-
-                <div className={styles.divider} />
-
-                {/* Menu Items */}
-                <div className={styles.menuList}>
-                  <button onClick={handleAdminClick} className={styles.menuItem}>
-                    <div className={styles.menuIconBox}>
-                      <Shield size={20} />
-                    </div>
-                    <div className={styles.menuText}>
-                      <span className={styles.mainText}>Kiosk System</span>
-                      <span className={styles.subText}>เข้าสู่ระบบผู้ดูแล</span>
-                    </div>
-                    <ChevronRight size={18} className={styles.arrowIcon} />
-                  </button>
+                <div className={styles.menuText}>
+                  <span className={styles.mainText}>Kiosk System</span>
+                  <span className={styles.subText}>เข้าสู่ระบบผู้ดูแล</span>
                 </div>
-
-                {/* Footer */}
-                <div className={styles.drawerFooter}>
-                  Kiosk System v1.0.0
-                </div>
-              </div>
-            </>
-          )}
+                <svg className={styles.arrowIcon} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+            <div className={styles.drawerFooter}>
+              Kiosk System v2.0.0
+            </div>
+          </div>
         </div>
       </div>
     </div>

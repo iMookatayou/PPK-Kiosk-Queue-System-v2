@@ -1,8 +1,6 @@
-/* styles/Toast.module.css */
-
 .toastContainer {
   position: fixed;
-  top: 30px; /* ขยับลงมาจากขอบบนอีกหน่อย */
+  top: 30px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 9999;
@@ -18,45 +16,42 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 500px; /* ⬅️ ปรับให้กว้างขึ้น (เดิม 450px หรือ auto) */
+  width: 500px; 
   min-width: 350px;
-  border-radius: 12px; /* โค้งมนสวยขึ้น */
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); /* เงาเข้มขึ้นให้ดูลอยเด่น */
+  border-radius: 12px; 
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); 
   overflow: hidden;
   margin-bottom: 15px;
-  animation: slideInDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* เด้งดึ๋งเล็กน้อย */
+  animation: slideInDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
 }
 
 .content {
   display: flex;
-  align-items: center; /* จัดกึ่งกลางแนวตั้ง */
-  padding: 20px 24px; /* ⬅️ เพิ่ม Padding ให้ดูใหญ่และโปร่ง */
+  align-items: center; 
+  padding: 20px 24px;
   gap: 18px;
 }
 
-/* ⬅️ ปรับสีให้ "เข้มและสด" (Vibrant) ตาม Reference */
-.success { background-color: #2ECC71; } /* เขียวมรกตสด */
-.error { background-color: #E74C3C; }   /* แดงเข้มสด */
-.info { background-color: #3498DB; }    /* ฟ้าสด */
-.warning { background-color: #F1C40F; } /* เหลืองเข้ม (Amber) */
+.success { background-color: #2ECC71; }
+.error { background-color: #E74C3C; }   
+.info { background-color: #3498DB; }   
+.warning { background-color: #F1C40F; } 
 
-/* วงกลมรองหลัง Icon */
 .iconWrapper {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.25); /* สีขาวจางๆ รองหลัง */
+  background: rgba(255, 255, 255, 0.25); 
   border-radius: 50%;
-  width: 48px;  /* ⬅️ ไอคอนใหญ่ขึ้น */
+  width: 48px; 
   height: 48px;
 }
 
-/* ตัว Icon สีขาวล้วน */
 .icon {
   width: 28px;
   height: 28px;
-  color: #fff; /* บังคับไอคอนสีขาว */
+  color: #fff; 
   stroke-width: 2.5px;
 }
 
@@ -66,23 +61,22 @@
 }
 
 .title {
-  font-weight: 800; /* หนาพิเศษ */
-  font-size: 1.25rem; /* ⬅️ หัวข้อใหญ่ขึ้น (20px) */
+  font-weight: 800;
+  font-size: 1.25rem; 
   margin-bottom: 4px;
   line-height: 1.2;
   text-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
 
 .message {
-  font-size: 1rem; /* ⬅️ เนื้อหาใหญ่ขึ้น (16px) */
+  font-size: 1rem; 
   opacity: 0.95;
   font-weight: 400;
   line-height: 1.5;
 }
 
-/* Progress Bar */
 .progressBar {
-  height: 6px; /* หนาขึ้นเห็นชัด */
+  height: 6px; 
   background: rgba(255, 255, 255, 0.4);
   width: 100%;
   transform-origin: left;
@@ -91,7 +85,6 @@
 
 .error .progressBar { animation-duration: 5s; }
 
-/* Animations */
 @keyframes slideInDown {
   from {
     transform: translateY(-100%) scale(0.8);

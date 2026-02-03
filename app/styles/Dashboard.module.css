@@ -1,6 +1,3 @@
-/* styles/Dashboard.module.css */
-
-/* ───────── Fonts ───────── */
 @font-face {
   font-family: 'Sarabun';
   src: url('/fonts/sarabun/Sarabun-Regular.woff2') format('woff2'),
@@ -16,11 +13,8 @@
   font-weight: 700; font-display: swap;
 }
 
-/* ───────── Main Container ───────── */
 .dashboardContainer {
   font-family: 'Sarabun', sans-serif;
-  
-  /* Transparent ตามที่ขอ */
   background: transparent; 
   box-shadow: none;
   border: none;
@@ -31,7 +25,6 @@
   padding: 0;
 }
 
-/* ───────── Header ───────── */
 .headerActions {
   display: flex;
   justify-content: space-between;
@@ -50,7 +43,6 @@
   gap: 12px;
 }
 
-/* ───────── Buttons ───────── */
 .buttonGroup {
   display: flex;
   gap: 12px;
@@ -85,11 +77,10 @@
   color: #fff;
 }
 
-/* ───────── Date Inputs & Select (Compact Version) ───────── */
 .dateRangeSection {
   display: flex;
   align-items: flex-end;
-  gap: 16px; /* ลดช่องว่างระหว่างกล่องลงนิดหน่อยให้ดูแน่นขึ้น */
+  gap: 16px;
   margin-bottom: 24px;
   flex-wrap: wrap;
 }
@@ -100,18 +91,17 @@
 }
 
 .dateInputGroup label {
-  font-size: 14px; /* ลดขนาด Label เล็กน้อยให้สมดุลกับกล่องเล็ก */
+  font-size: 14px; 
   color: #64748b;
   margin-bottom: 8px;
   font-weight: 600;
   padding-left: 4px;
 }
 
-/* 1. Style พื้นฐาน */
 .dateInputGroup input[type="date"],
 .select {
   height: 52px;
-  padding: 0 12px; /* ลด Padding ด้านข้างให้ข้อความชิดขึ้น */
+  padding: 0 12px; 
   border-radius: 12px;
   font-family: 'Sarabun', sans-serif;
   font-size: 16px;
@@ -121,28 +111,23 @@
   transition: all 0.2s ease-in-out;
 }
 
-/* 2. 🟢 กำหนดความกว้างแบบพอดีคำ (Compact) */
 .select {
-  width: 130px; /* ⬅️ ลดเหลือ 130px พอดีคำว่า "สัปดาห์" */
-  
+  width: 130px; 
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  
-  /* Custom Arrow */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 10px center; /* ขยับลูกศรเข้ามาหน่อย */
-  background-size: 18px; /* ลดขนาดลูกศรลงนิดนึง */
+  background-position: right 10px center; 
+  background-size: 18px; 
   padding-right: 30px;
 }
 
 .dateInputGroup input[type="date"] {
-  width: 170px; /* ⬅️ ลดเหลือ 170px พอดีวันที่ dd/mm/yyyy */
+  width: 170px; 
 }
 
-/* Effect Focus */
 .dateInputGroup input[type="date"]:focus,
 .select:focus {
   outline: none;
@@ -150,7 +135,6 @@
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
-/* ───────── Chart Section ───────── */
 .chartSection {
   margin-bottom: 30px;
   background: #ffffff;
@@ -160,7 +144,6 @@
   box-shadow: 0 2px 4px -2px rgba(0,0,0,0.05); 
 }
 
-/* ───────── Table Zone ───────── */
 .sectionTitle {
   font-size: 20px;
   font-weight: 700;
@@ -212,7 +195,6 @@
   background-color: #f1f5f9;
 }
 
-/* ───────── Pagination ───────── */
 .paginationControls {
   display: flex;
   justify-content: center;
@@ -244,7 +226,6 @@
   cursor: not-allowed;
 }
 
-/* ───────── Responsive (Tablet/Kiosk/Mobile) ───────── */
 @media (max-width: 1024px) {
   .dashboardContainer {
     width: 98%;
@@ -255,12 +236,10 @@
     gap: 15px;
   }
   
-  /* ในโหมดจอสัมผัส (Kiosk/Tablet) ให้ขยายปุ่มกลับมาใหญ่เพื่อให้กดง่าย */
   .dateInputGroup {
-    flex: 1 1 150px; /* อนุญาตให้หดเล็กสุด 150px */
+    flex: 1 1 150px; 
   }
   
-  /* Force ให้เต็มความกว้างในโหมดจอเล็ก */
   .dateInputGroup input[type="date"],
   .select {
     width: 100%; 
